@@ -10,6 +10,10 @@ public final class CalibrationTest {
         double[] restored=Calibration.decode(exact.encode()).map(.45,.45);
         if(Math.abs(restored[0]-.5)>1e-6||Math.abs(restored[1]-.5)>1e-6)throw new AssertionError("Calibration round trip failed");
         try{Calibration.decode("v2;2;0;1 0;1;0 NaN");throw new AssertionError("Malformed calibration restored");}catch(IllegalArgumentException expected){}
+        try{Calibration.decode(null);throw new AssertionError("Null calibration restored");}catch(IllegalArgumentException expected){}
+        try{Calibration.decode("v2;2;0;1 0;1;0 1;");throw new AssertionError("Trailing delimiter calibration restored");}catch(IllegalArgumentException expected){}
+        double[][] badTargets={{Double.NaN,.1},{.9,.1},{.5,.5},{.1,.9},{.9,.9}};
+        try{Calibration.fit(raw,badTargets);throw new AssertionError("Non-finite target accepted");}catch(IllegalArgumentException expected){}
         double[][] noisy=new double[5][];for(int i=0;i<5;i++)noisy[i]=new double[]{raw[i][0]+(i%2==0?.01:-.01),raw[i][1]};
         double noise=Calibration.fit(noisy,targets).error();
         if(!(noise>0&&noise<.1))throw new AssertionError("Noisy fit should be accepted with a small error, got "+noise);

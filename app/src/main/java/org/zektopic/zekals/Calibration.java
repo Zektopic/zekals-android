@@ -23,11 +23,13 @@ public final class Calibration {
     }
     /** Fits x from the features in useX and y from those in useY. */
     public static Calibration fit(double[][] raw, double[][] targets, int[] useX, int[] useY) {
-        if(raw.length < 5 || raw.length != targets.length) throw new IllegalArgumentException("Five targets required");
+        if(raw==null || targets==null || useX==null || useY==null || raw.length < 5 || raw.length != targets.length) throw new IllegalArgumentException("Five targets required");
+        if(raw[0]==null || raw[0].length==0) throw new IllegalArgumentException("Invalid sample");
         int features = raw[0].length;
         for(int sample=0;sample<raw.length;sample++) {
-            if(raw[sample].length!=features || targets[sample].length!=2)throw new IllegalArgumentException("Invalid sample");
+            if(raw[sample]==null || targets[sample]==null || raw[sample].length!=features || targets[sample].length!=2)throw new IllegalArgumentException("Invalid sample");
             for(double value:raw[sample])if(!Double.isFinite(value))throw new IllegalArgumentException("Invalid sample");
+            for(double value:targets[sample])if(!Double.isFinite(value))throw new IllegalArgumentException("Invalid sample");
         }
         // Identical samples mean the eyes did not move between targets.
         double spread = 0;
@@ -77,9 +79,12 @@ public final class Calibration {
         return text.toString();
     }
     public static Calibration decode(String text) {
-        String[] parts=text.split(";");
+        if(text==null)throw new IllegalArgumentException("Invalid calibration");
+        String[] parts=text.split(";", -1);
         if(parts.length!=6||!parts[0].equals("v2"))throw new IllegalArgumentException("Invalid calibration");
-        int features=Integer.parseInt(parts[1]);int[][] uses=new int[2][];double[][] weights=new double[2][];
+        int features=Integer.parseInt(parts[1]);
+        if(features<=0)throw new IllegalArgumentException("Invalid calibration");
+        int[][] uses=new int[2][];double[][] weights=new double[2][];
         for(int axis=0;axis<2;axis++){
             uses[axis]=Arrays.stream(parts[2+2*axis].trim().split(" ")).mapToInt(Integer::parseInt).toArray();
             weights[axis]=Arrays.stream(parts[3+2*axis].trim().split(" ")).mapToDouble(Double::parseDouble).toArray();
